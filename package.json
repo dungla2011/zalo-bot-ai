@@ -1,0 +1,12 @@
+{
+  "name": "zalo-bot-ai",
+  "version": "1.0.0",
+  "description": "Bot Zalo cá nhân trả lời khách bằng AI (zca-js + Gemini), chạy trong Docker",
+  "main": "index.js",
+  "type": "commonjs",
+  "scripts": { "start": "node index.js" },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "zca-js": "2.4.0"
+  }
+}

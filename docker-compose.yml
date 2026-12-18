@@ -1,0 +1,11 @@
+services:
+  zalo-bot:
+    build: .
+    container_name: zalo-bot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    volumes:
+      - ./kien_thuc:/app/kien_thuc:ro   # kiến thức của shop: file .txt + file Excel bảng giá
+      - ./data:/app/data                # đăng nhập Zalo + bộ nhớ từng khách (mỗi khách một thư mục)
