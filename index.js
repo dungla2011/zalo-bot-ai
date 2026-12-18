@@ -137,7 +137,7 @@ async function traLoi(api, msg) {
   } else {
     noiDung = `[Khách gửi ${m.msgType}, bot chưa đọc được loại này]`;
   }
-  log(`Khách ${ten} (${id}): ${noiDung.slice(0, 200)}`);
+  log(`Khách ${ten} (${id}): ${noiDung.slice(0, 1000)}`);
   ghiTin(id, `Khách ${ten}`, noiDung);
   await gonBoNho(id);
 
@@ -154,7 +154,7 @@ async function traLoi(api, msg) {
   if (!tra) return;
   await api.sendMessage({ msg: tra }, id, ThreadType.User);
   ghiTin(id, "Shop", tra);
-  log(`Đã trả lời ${ten}: ${tra.slice(0, 200)}`);
+  log(`Đã trả lời ${ten}: ${tra.slice(0, 1000)}`);
 }
 
 // ---------------- đăng nhập Zalo ----------------
