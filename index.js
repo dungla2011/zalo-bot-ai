@@ -2,11 +2,13 @@
 // - Kiến thức shop: mọi file .txt/.md và .xlsx trong thư mục kien_thuc/ (sửa file là bot dùng ngay, không cần khởi động lại)
 // - Bộ nhớ: mỗi khách một thư mục data/khach/<id>/ ; tin gần nhất + bản tóm tắt tin cũ (tổng tối đa 30 KB/khách)
 // - Ảnh khách gửi (vd ảnh chuyển khoản): tải về data/khach/<id>/anh/, AI đọc ảnh, ghi kết quả vào bộ nhớ của khách
+// - Trang web hộp thư (web.js, http://localhost:3000): xem mọi cuộc chat, chủ tiệm trả lời trực tiếp, bật/tắt AI từng khách
 // Bản này lưu bằng FILE cho dễ xem, dễ hiểu; khi nhiều khách có thể chuyển sang database (SQLite, PostgreSQL...).
 const fs = require("fs");
 const path = require("path");
 const ExcelJS = require("exceljs");
 const { Zalo, ThreadType, LoginQRCallbackEventType } = require("zca-js");
+const { taoWeb } = require("./web");
 
 const DATA = path.join(__dirname, "data");
 const KT = path.join(__dirname, "kien_thuc");
@@ -15,6 +17,7 @@ const QR = path.join(DATA, "qr.png");
 const KEY = process.env.GEMINI_API_KEY || "";
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const SHOP = process.env.SHOP_NAME || "cửa hàng";
+const PORT = Number(process.env.WEB_PORT || 3000);
 
 const KB = 1024;
 const GIOI_HAN = 30 * KB;   // tổng bộ nhớ một khách (lưu trữ đầy đủ)
@@ -80,6 +83,26 @@ function ghiTin(id, ai, noiDung) {
   fs.writeFileSync(lt, s);
 }
 
+// thông tin khách (tên Zalo, AI bật/tắt) và nhật ký chat đầy đủ cho trang web
+const fThongTin = (id) => path.join(thuMuc(id), "khach.json");
+function thongTin(id) {
+  try { return { ten: "", ai: true, ...JSON.parse(doc(fThongTin(id)) || "{}") }; } catch { return { ten: "", ai: true }; }
+}
+function luuThongTin(id, thayDoi) {
+  const t = { ...thongTin(id), ...thayDoi };
+  fs.writeFileSync(fThongTin(id), JSON.stringify(t, null, 1));
+  web?.phat("khach", { id, ...t });
+  return t;
+}
+// ai: "khach" | "bot" | "chu" (chủ tiệm)
+function nhatKy(id, ai, text, anh) {
+  const tin = { t: new Date().toISOString(), ai, text, ...(anh ? { anh } : {}) };
+  const f = path.join(thuMuc(id), "tin_nhan.jsonl");
+  fs.appendFileSync(f, JSON.stringify(tin) + "\n");
+  if (fs.statSync(f).size > 2 * GIOI_HAN) fs.writeFileSync(f, catDau(doc(f), GIOI_HAN));
+  web?.phat("tin", { id, ...tin });
+}
+
 // bỏ phần đầu cho tới khi còn <= n byte, cắt ở đầu dòng
 function catDau(s, n) {
   const b = Buffer.from(s);
@@ -120,7 +143,7 @@ async function docAnh(id, url) {
     [{ inline_data: { mime_type: r.headers.get("content-type") || "image/jpeg", data: buf.toString("base64") } }]
   );
   fs.appendFileSync(path.join(thuMuc(id), "ghi_nho.txt"), `[${gio()}] Ảnh anh/${ten}: ${mo.replace(/\s+/g, " ")}\n`);
-  return `[Khách gửi ảnh anh/${ten}] ${mo}`;
+  return { moTa: `[Khách gửi ảnh anh/${ten}] ${mo}`, file: ten };
 }
 
 // ---------------- trả lời ----------------
@@ -128,18 +151,23 @@ async function traLoi(api, msg) {
   const id = msg.threadId;
   const m = msg.data;
   const ten = m.dName || "khách";
-  let noiDung;
+  let noiDung, anh;
   if (typeof m.content === "string") {
     noiDung = m.content;
   } else if (m.msgType === "chat.photo" && m.content?.href) {
-    noiDung = await docAnh(id, m.content.href);
+    const a = await docAnh(id, m.content.href);
+    noiDung = a.moTa;
+    anh = a.file;
     if (m.content.title) noiDung += `\nKèm lời: ${m.content.title}`;
   } else {
     noiDung = `[Khách gửi ${m.msgType}, bot chưa đọc được loại này]`;
   }
   log(`Khách ${ten} (${id}): ${noiDung.slice(0, 1000)}`);
   ghiTin(id, `Khách ${ten}`, noiDung);
+  if (thongTin(id).ten !== ten) luuThongTin(id, { ten });
+  nhatKy(id, "khach", anh ? m.content?.title || "" : noiDung, anh);
   await gonBoNho(id);
+  if (!thongTin(id).ai) return log(`AI đang tắt với khách ${ten}, chờ chủ tiệm trả lời`);
 
   const d = thuMuc(id);
   const system =
@@ -152,14 +180,49 @@ async function traLoi(api, msg) {
     `ẢNH KHÁCH ĐÃ GỬI:\n${catDau(doc(path.join(d, "ghi_nho.txt")), 2 * KB) || "(chưa có)"}`;
   const tra = await gemini(system, [{ text: `HỘI THOẠI GẦN NHẤT:\n${doc(path.join(d, "tin_gan_day.txt"))}\n\nViết câu trả lời tiếp theo của shop.` }]);
   if (!tra) return;
+  if (!thongTin(id).ai) return;   // chủ tiệm vừa tắt AI trong lúc AI đang nghĩ
+  daGui.add(tra);
   await api.sendMessage({ msg: tra }, id, ThreadType.User);
   ghiTin(id, "Shop", tra);
+  nhatKy(id, "bot", tra);
   log(`Đã trả lời ${ten}: ${tra.slice(0, 1000)}`);
+}
+
+// ---------------- chủ tiệm trả lời (từ trang web hoặc từ app Zalo trên điện thoại) ----------------
+const daGui = new Set();   // tin do bot/trang web gửi: Zalo báo lại dạng "tin của mình", không tính là chủ tiệm gõ
+function chuTiemNhan(id, text) {
+  ghiTin(id, "Shop (chủ tiệm)", text);   // AI đọc được, lần sau trả lời nối tiếp
+  nhatKy(id, "chu", text);
+  if (thongTin(id).ai) luuThongTin(id, { ai: false });   // người thật đang chat: AI tạm nghỉ với khách này
+  log(`Chủ tiệm nhắn ${id}: ${text.slice(0, 1000)} (AI tạm tắt với khách này)`);
+}
+async function guiTuWeb(api, id, text) {
+  daGui.add(text);
+  await api.sendMessage({ msg: text }, id, ThreadType.User);
+  chuTiemNhan(id, text);
+}
+
+// ---------------- trang web ----------------
+let web = null;
+const TT = { dangNhap: false, coQR: false, shop: SHOP };
+function dsKhach() {
+  const goc = path.join(DATA, "khach");
+  return fs.readdirSync(goc).filter((id) => fs.existsSync(path.join(goc, id, "tin_nhan.jsonl"))).map((id) => {
+    const dong = doc(path.join(goc, id, "tin_nhan.jsonl")).trim().split("\n");
+    let cuoi = {};
+    try { cuoi = JSON.parse(dong[dong.length - 1]); } catch {}
+    return { id, ...thongTin(id), cuoi };
+  }).sort((a, b) => String(b.cuoi.t || "").localeCompare(String(a.cuoi.t || "")));
+}
+function tinKhach(id) {
+  const f = path.join(DATA, "khach", id, "tin_nhan.jsonl");
+  const tin = doc(f).trim().split("\n").filter(Boolean).slice(-300).map((d) => { try { return JSON.parse(d); } catch { return null; } }).filter(Boolean);
+  return { id, ...thongTin(id), tin };
 }
 
 // ---------------- đăng nhập Zalo ----------------
 async function dangNhap() {
-  const zalo = new Zalo({ selfListen: false, logging: false });
+  const zalo = new Zalo({ selfListen: true, logging: false });   // nghe cả tin của mình: biết khi chủ tiệm tự trả lời bằng điện thoại
   if (fs.existsSync(CRED)) {
     try {
       const api = await zalo.login(JSON.parse(fs.readFileSync(CRED, "utf8")));
@@ -173,6 +236,8 @@ async function dangNhap() {
     switch (ev.type) {
       case LoginQRCallbackEventType.QRCodeGenerated:
         await ev.actions.saveToFile(QR);
+        TT.coQR = true;
+        web?.phat("trang-thai", TT);
         log("MỞ FILE data/qr.png VÀ QUÉT BẰNG APP ZALO TRÊN ĐIỆN THOẠI (mã sống khoảng 1 phút)");
         break;
       case LoginQRCallbackEventType.QRCodeExpired:
@@ -188,6 +253,7 @@ async function dangNhap() {
       case LoginQRCallbackEventType.GotLoginInfo:
         fs.writeFileSync(CRED, JSON.stringify(ev.data));
         fs.rmSync(QR, { force: true });
+        TT.coQR = false;
         log("Đã lưu phiên đăng nhập vào data/cred.json (giữ bí mật file này)");
         break;
     }
@@ -196,11 +262,25 @@ async function dangNhap() {
 
 async function main() {
   if (!KEY) throw new Error("Chưa có GEMINI_API_KEY trong file .env");
-  const api = await dangNhap();
+  let api = null;
+  web = taoWeb({
+    port: PORT, dataDir: DATA, trangThai: () => TT, dsKhach, tinKhach,
+    gui: (id, text) => { if (!api) throw new Error("bot chưa đăng nhập Zalo"); return guiTuWeb(api, id, text); },
+    batAI: (id, bat) => { luuThongTin(id, { ai: bat }); log(`AI ${bat ? "BẬT" : "TẮT"} với khách ${id}`); },
+  });
+  api = await dangNhap();
+  TT.dangNhap = true; TT.coQR = false;
+  web.phat("trang-thai", TT);
   log(`Bot ${SHOP} đang lắng nghe tin nhắn Zalo...`);
   const hang = new Map();   // mỗi khách một hàng chờ: tin đến dồn dập vẫn trả lời lần lượt
   api.listener.on("message", (msg) => {
-    if (msg.isSelf || msg.type !== ThreadType.User) return;   // bỏ tin của chính mình và tin nhóm
+    if (msg.type !== ThreadType.User) return;   // bỏ tin nhóm
+    if (msg.isSelf) {   // tin của chính tài khoản shop
+      const t = typeof msg.data.content === "string" ? msg.data.content : "";
+      if (daGui.has(t)) return daGui.delete(t);          // bot/trang web vừa gửi
+      if (t) chuTiemNhan(msg.threadId, t);                 // chủ tiệm tự nhắn bằng app Zalo
+      return;
+    }
     const truoc = hang.get(msg.threadId) || Promise.resolve();
     const sau = truoc.then(() => traLoi(api, msg)).catch((e) => log("LỖI:", e.message));
     hang.set(msg.threadId, sau);
@@ -215,4 +295,4 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-module.exports = { traLoi, gonBoNho, docAnh, kienThuc };
+module.exports = { traLoi, gonBoNho, docAnh, kienThuc, dsKhach, tinKhach };

@@ -16,10 +16,17 @@ dựa trên **kiến thức của shop** (file text + file Excel bảng giá). M
 cp .env.example .env          # Windows: copy .env.example .env
 # mở .env, dán khoá Gemini vào GEMINI_API_KEY=
 docker compose up -d --build
-docker logs -f zalo-bot       # chờ dòng "MỞ FILE data/qr.png ..."
 ```
-Mở file `data/qr.png`, dùng app Zalo trên điện thoại quét mã (trong khoảng 1 phút) rồi bấm Đăng nhập.
+Mở trình duyệt vào **http://localhost:3000**: trang hiện mã QR, dùng app Zalo trên điện thoại quét mã
+(mã sống khoảng 1 phút, hết hạn tự đổi) rồi bấm Đăng nhập. Không có trình duyệt thì mở file `data/qr.png`.
 Phiên đăng nhập lưu ở `data/cred.json` — **giữ bí mật**, lần sau chạy lại không phải quét nữa.
+
+## Trang hộp thư — http://localhost:3000
+- Danh sách khách bên trái, hội thoại bên phải: tin khách, tin **AI trả lời**, tin **Chủ tiệm**, ảnh khách gửi. Tin mới hiện ngay.
+- Chủ tiệm gõ trả lời ngay trên trang (hoặc nhắn bằng app Zalo trên điện thoại): **AI tự tạm tắt với khách đó**
+  để không trả lời chồng lên người thật. Bật lại bằng công tắc "AI tự trả lời".
+- Trang chạy chung chương trình với bot vì Zalo chỉ cho **một** chương trình lắng nghe tin mỗi tài khoản.
+  Cổng chỉ mở trên máy này (`127.0.0.1:3000` trong `docker-compose.yml`); muốn mở ra mạng thì phải tự thêm đăng nhập.
 
 ## Kiến thức của shop — thư mục `kien_thuc/`
 - Mọi file `.txt` / `.md` (thông tin tiệm, chính sách, cách đặt hàng...) và `.xlsx` (bảng giá) trong thư mục này đều đưa cho AI.
@@ -34,6 +41,8 @@ Phiên đăng nhập lưu ở `data/cred.json` — **giữ bí mật**, lần sa
 | `ghi_nho.txt` | kết quả AI đọc ảnh khách gửi (vd: số tiền, nội dung chuyển khoản) |
 | `anh/` | ảnh khách gửi, tải về |
 | `luu_tru.txt` | toàn bộ tin, giữ tối đa 30 KB mới nhất |
+| `tin_nhan.jsonl` | nhật ký chat cho trang hộp thư (ai gửi: khách / AI / chủ tiệm) |
+| `khach.json` | tên Zalo của khách, AI đang bật hay tắt |
 
 Ví dụ khách gửi ảnh chuyển khoản: xem [vi_du/](vi_du/README.md).
 
@@ -41,7 +50,7 @@ Khi `tin_gan_day.txt` vượt **10 KB**, AI gộp phần tin cũ vào `tom_tat.t
 nửa bộ nhớ đưa cho AI là tóm tắt, nửa còn lại là tin gần nhất. Các con số chỉnh ở đầu `index.js` (`GIOI_HAN`, `NGUONG`).
 
 Bản này lưu bằng **file** cho dễ xem, dễ sửa. Khi nhiều khách, có thể chuyển phần bộ nhớ sang database
-(SQLite, PostgreSQL...) mà không phải đổi cách bot trả lời.
+(SQLite, PostgreSQL...) mà không phải đổi cách bot trả lời. Node 24 có sẵn SQLite (`node:sqlite`), không cần cài thêm.
 
 ## Lệnh hay dùng
 ```bash

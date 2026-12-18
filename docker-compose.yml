@@ -6,6 +6,8 @@ services:
     env_file: .env
     environment:
       - TZ=Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:3000:3000"           # trang hộp thư http://localhost:3000 (chỉ mở trên máy này)
     volumes:
       - ./kien_thuc:/app/kien_thuc:ro   # kiến thức của shop: file .txt + file Excel bảng giá
       - ./data:/app/data                # đăng nhập Zalo + bộ nhớ từng khách (mỗi khách một thư mục)

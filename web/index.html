@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hộp thư Zalo của shop</title>
+<style>
+:root{--bg:#eef1f6;--pane:#fff;--line:#dfe3ea;--fg:#1d2433;--mut:#6b7385;--ac:#2563eb;--khach:#fff;--bot:#dbeafe;--chu:#dcfce7}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--pane);border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;font-weight:600}
+#tt{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+#tt i{width:9px;height:9px;border-radius:50%;background:#aaa;display:inline-block}
+#tt.on i{background:#16a34a}
+main{flex:1;display:flex;min-height:0}
+#ds{width:330px;background:var(--pane);border-right:1px solid var(--line);overflow-y:auto}
+#ds .k{padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center}
+#ds .k:hover{background:#f6f8fb}
+#ds .k.chon{background:#e8f0fe}
+.av{width:40px;height:40px;border-radius:50%;background:#c7d2fe;color:#3730a3;display:flex;align-items:center;justify-content:center;font-weight:600;flex:none}
+.k .tt2{min-width:0;flex:1}
+.k b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.k small{display:block;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nhan{font-size:11px;padding:1px 7px;border-radius:9px;background:#e0e7ff;color:#3730a3;flex:none}
+.nhan.tat{background:#fee2e2;color:#b91c1c}
+#chat{flex:1;display:flex;flex-direction:column;min-width:0}
+#dau{display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--pane);border-bottom:1px solid var(--line);min-height:61px}
+#dau b{font-size:16px;flex:1}
+.sw{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:14px}
+.sw span{width:42px;height:24px;border-radius:12px;background:#cbd5e1;position:relative;transition:.2s}
+.sw span::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.sw.on span{background:#16a34a}
+.sw.on span::after{left:21px}
+#tin{flex:1;overflow-y:auto;padding:18px 24px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:62%;padding:9px 13px;border-radius:14px;box-shadow:0 1px 1px rgba(0,0,0,.06);white-space:pre-wrap;word-wrap:break-word}
+.m.khach{align-self:flex-start;background:var(--khach);border-bottom-left-radius:4px}
+.m.bot{align-self:flex-end;background:var(--bot);border-bottom-right-radius:4px}
+.m.chu{align-self:flex-end;background:var(--chu);border-bottom-right-radius:4px}
+.m .ai{font-size:11px;font-weight:600;color:var(--mut);display:block;margin-bottom:2px}
+.m .gio{font-size:11px;color:var(--mut);display:block;text-align:right;margin-top:3px}
+.m img{max-width:260px;border-radius:8px;display:block;margin-bottom:4px}
+#go{display:flex;gap:10px;padding:12px 18px;background:var(--pane);border-top:1px solid var(--line)}
+#go textarea{flex:1;resize:none;height:46px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font:inherit}
+#go button{padding:0 22px;border:0;border-radius:10px;background:var(--ac);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+#go button:disabled{opacity:.5}
+#trong{margin:auto;color:var(--mut);text-align:center}
+#qr{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center}
+#qr.hien{display:flex}
+#qr div{background:#fff;border-radius:16px;padding:26px 30px;text-align:center;max-width:420px}
+#qr img{width:300px;height:300px;display:block;margin:14px auto}
+#qr h2{margin:0;font-size:20px}
+#qr p{margin:0;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1 id="ten-shop">Hộp thư Zalo</h1><div id="tt"><i></i><span>đang kết nối...</span></div></header>
+<main>
+  <div id="ds"></div>
+  <div id="chat">
+    <div id="dau"><b id="ten-khach">Chọn một khách bên trái</b>
+      <label class="sw" id="sw" hidden><span></span><em>AI tự trả lời</em></label></div>
+    <div id="tin"><div id="trong">Chưa có tin nhắn nào.<br>Khách nhắn vào Zalo của shop là hiện ở đây.</div></div>
+    <form id="go"><textarea id="o" placeholder="Chủ tiệm trả lời khách... (Enter để gửi)" disabled></textarea><button id="nut" disabled>Gửi</button></form>
+  </div>
+</main>
+<div id="qr"><div><h2>Đăng nhập Zalo của shop</h2><img id="qr-anh" alt="Mã QR"><p>Mở app Zalo trên điện thoại → Quét mã QR → bấm Đăng nhập.<br>Mã tự đổi khi hết hạn.</p></div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const gio = (t) => t ? new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
+const NHAN = { khach: "", bot: "AI trả lời", chu: "Chủ tiệm" };
+let chon = null, khach = [];
+
+async function api(url, body) {
+  const r = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.loi || r.status);
+  return j;
+}
+
+function trangThai(t) {
+  $("#ten-shop").textContent = "Hộp thư Zalo · " + t.shop;
+  $("#tt").className = t.dangNhap ? "on" : "";
+  $("#tt span").textContent = t.dangNhap ? "bot đang lắng nghe" : t.coQR ? "chờ quét mã QR" : "đang đăng nhập...";
+  $("#qr").classList.toggle("hien", !t.dangNhap && t.coQR);
+  if (!t.dangNhap && t.coQR) $("#qr-anh").src = "/qr.png?" + Date.now();
+}
+
+function veDs() {
+  $("#ds").innerHTML = khach.map((k) => `<div class="k ${k.id === chon ? "chon" : ""}" data-id="${esc(k.id)}">
+    <div class="av">${esc((k.ten || "?").trim().charAt(0).toUpperCase())}</div>
+    <div class="tt2"><b>${esc(k.ten || k.id)}</b><small>${esc(k.cuoi?.ai === "khach" ? "" : NHAN[k.cuoi?.ai] + ": ")}${esc(k.cuoi?.text || (k.cuoi?.anh ? "[ảnh]" : ""))}</small></div>
+    <span class="nhan ${k.ai ? "" : "tat"}">${k.ai ? "AI" : "AI tắt"}</span></div>`).join("");
+}
+
+function veTin(t) {
+  const el = document.createElement("div");
+  el.className = "m " + t.ai;
+  el.innerHTML = (NHAN[t.ai] ? `<span class="ai">${NHAN[t.ai]}</span>` : "") +
+    (t.anh ? `<img src="/anh/${esc(chon)}/${esc(t.anh)}" alt="ảnh khách gửi">` : "") +
+    esc(t.text) + `<span class="gio">${gio(t.t)}</span>`;
+  $("#tin").appendChild(el);
+}
+
+async function moKhach(id) {
+  chon = id;
+  const k = await api("/api/khach/" + encodeURIComponent(id));
+  $("#ten-khach").textContent = k.ten || id;
+  $("#sw").hidden = false;
+  $("#sw").classList.toggle("on", !!k.ai);
+  $("#tin").innerHTML = "";
+  k.tin.forEach(veTin);
+  $("#tin").scrollTop = 1e9;
+  $("#o").disabled = $("#nut").disabled = false;
+  veDs();
+}
+
+async function taiDs() {
+  khach = await api("/api/khach");
+  veDs();
+  if (!chon && khach.length) moKhach(khach[0].id);
+}
+
+$("#ds").onclick = (e) => { const k = e.target.closest(".k"); if (k) moKhach(k.dataset.id); };
+$("#sw").onclick = async (e) => {
+  e.preventDefault();
+  if (!chon) return;
+  const bat = !$("#sw").classList.contains("on");
+  await api(`/api/khach/${encodeURIComponent(chon)}/ai`, { bat });
+};
+$("#go").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = $("#o").value.trim();
+  if (!text || !chon) return;
+  $("#nut").disabled = true;
+  try { await api(`/api/khach/${encodeURIComponent(chon)}/gui`, { text }); $("#o").value = ""; }
+  catch (err) { alert("Chưa gửi được: " + err.message); }
+  $("#nut").disabled = false;
+  $("#o").focus();
+};
+$("#o").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#go").requestSubmit(); } };
+
+const sk = new EventSource("/api/su-kien");
+sk.addEventListener("trang-thai", (e) => { trangThai(JSON.parse(e.data)); taiDs(); });
+sk.addEventListener("tin", (e) => {
+  const t = JSON.parse(e.data);
+  if (t.id === chon) { veTin(t); $("#tin").scrollTop = 1e9; }
+  taiDs();
+});
+sk.addEventListener("khach", (e) => {
+  const k = JSON.parse(e.data);
+  if (k.id === chon) $("#sw").classList.toggle("on", !!k.ai);
+  taiDs();
+});
+sk.onopen = () => api("/api/trang-thai").then(trangThai);
+api("/api/trang-thai").then(trangThai);
+taiDs();
+</script>
+</body>
+</html>
