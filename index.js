@@ -143,7 +143,7 @@ async function traLoi(api, msg) {
 
   const d = thuMuc(id);
   const system =
-    `Bạn là nhân viên trả lời tin nhắn Zalo của ${SHOP}. Xưng "em", gọi khách là "anh/chị" (chưa rõ giới tính thì "anh/chị"). ` +
+    `Bạn là nhân viên trả lời tin nhắn Zalo của ${SHOP}. Xưng "em", gọi khách là "anh/chị", không gọi khách bằng tên Zalo. ` +
     `Trả lời ngắn gọn, thân thiện, tiếng Việt, không dùng markdown. Chỉ dùng thông tin trong KIẾN THỨC CỦA SHOP; ` +
     `điều gì không có thì nói em sẽ hỏi lại chủ tiệm và báo anh/chị sau, không bịa giá hay chính sách. ` +
     `Khách gửi ảnh chuyển khoản thì xác nhận lại số tiền, nội dung đọc được và nói chủ tiệm sẽ kiểm tra tài khoản rồi báo.\n\n` +
@@ -180,7 +180,7 @@ async function dangNhap() {
         ev.actions.retry();
         break;
       case LoginQRCallbackEventType.QRCodeScanned:
-        log(`Đã quét: ${ev.data.display_name}. Bấm Đăng nhập trên điện thoại.`);
+        log("Đã quét mã. Bấm Đăng nhập trên điện thoại.");
         break;
       case LoginQRCallbackEventType.QRCodeDeclined:
         log("Bạn đã từ chối đăng nhập trên điện thoại.");

@@ -35,6 +35,8 @@ Phiên đăng nhập lưu ở `data/cred.json` — **giữ bí mật**, lần sa
 | `anh/` | ảnh khách gửi, tải về |
 | `luu_tru.txt` | toàn bộ tin, giữ tối đa 30 KB mới nhất |
 
+Ví dụ khách gửi ảnh chuyển khoản: xem [vi_du/](vi_du/README.md).
+
 Khi `tin_gan_day.txt` vượt **10 KB**, AI gộp phần tin cũ vào `tom_tat.txt` (~5 KB) và giữ ~5 KB tin mới nhất:
 nửa bộ nhớ đưa cho AI là tóm tắt, nửa còn lại là tin gần nhất. Các con số chỉnh ở đầu `index.js` (`GIOI_HAN`, `NGUONG`).
 
