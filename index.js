@@ -146,11 +146,29 @@ async function docAnh(id, url) {
   return { moTa: `[Khách gửi ảnh anh/${ten}] ${mo}`, file: ten };
 }
 
+// tên gợi nhớ (alias) chủ shop đặt cho khách trong Zalo: có thì dùng thay tên Zalo của khách (nhớ 5 phút)
+const goiNho = { luc: 0, ds: {} };
+async function tenGoiNho(api, id) {
+  if (Date.now() - goiNho.luc > 5 * 60 * 1000 && api?.getAliasList) {
+    goiNho.luc = Date.now();
+    try {
+      const ds = {};
+      for (let trang = 1; trang <= 50; trang++) {
+        const items = (await api.getAliasList(100, trang))?.items || [];
+        for (const it of items) if (it.alias) ds[String(it.userId)] = it.alias;
+        if (items.length < 100) break;
+      }
+      goiNho.ds = ds;
+    } catch (e) { log(`Không lấy được tên gợi nhớ: ${e.message}`); }
+  }
+  return goiNho.ds[String(id)] || "";
+}
+
 // ---------------- trả lời ----------------
 async function traLoi(api, msg) {
   const id = msg.threadId;
   const m = msg.data;
-  const ten = m.dName || "khách";
+  const ten = (await tenGoiNho(api, id)) || m.dName || "khách";
   let noiDung, anh;
   if (typeof m.content === "string") {
     noiDung = m.content;

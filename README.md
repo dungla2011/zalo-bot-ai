@@ -4,12 +4,12 @@ Bot đăng nhập **Zalo cá nhân** của shop bằng mã QR, lắng nghe tin n
 dựa trên **kiến thức của shop** (file text + file Excel bảng giá). Mỗi khách có một thư mục nhớ riêng, AI đọc được
 **ảnh khách gửi** (ví dụ ảnh chuyển khoản) và ghi lại vào bộ nhớ của khách đó.
 
-> zca-js là thư viện **không chính thức**: Zalo có thể khoá tài khoản dùng công cụ tự động. Nên dùng một số Zalo riêng cho shop,
-> đừng dùng Zalo cá nhân quan trọng. Mỗi tài khoản Zalo chỉ cho **một** chương trình lắng nghe tin cùng lúc.
+> zca-js là thư viện **không chính thức**. Zalo giới hạn số tin gửi đi mỗi phút, nên đừng cho bot gửi tin hàng loạt quá nhanh.
+> Nên dùng một số Zalo riêng cho shop. Mỗi tài khoản Zalo chỉ cho **một** chương trình lắng nghe tin cùng lúc.
 
 ## Cần có
 - Docker Desktop (Windows/Mac) hoặc Docker trên Linux
-- Khoá Gemini miễn phí: https://aistudio.google.com/apikey
+- Khoá Gemini miễn phí: https://aistudio.google.com/apikey (gói miễn phí giới hạn số lượt gọi; shop nhắn nhiều thì nâng cấp gói trả phí)
 
 ## Chạy
 ```bash
@@ -42,12 +42,16 @@ Phiên đăng nhập lưu ở `data/cred.json` — **giữ bí mật**, lần sa
 | `anh/` | ảnh khách gửi, tải về |
 | `luu_tru.txt` | toàn bộ tin, giữ tối đa 30 KB mới nhất |
 | `tin_nhan.jsonl` | nhật ký chat cho trang hộp thư (ai gửi: khách / AI / chủ tiệm) |
-| `khach.json` | tên Zalo của khách, AI đang bật hay tắt |
+| `khach.json` | tên khách (tên gợi nhớ shop đặt trong Zalo, không có thì tên Zalo của khách), AI đang bật hay tắt |
 
 Ví dụ khách gửi ảnh chuyển khoản: xem [vi_du/](vi_du/README.md).
 
 Khi `tin_gan_day.txt` vượt **10 KB**, AI gộp phần tin cũ vào `tom_tat.txt` (~5 KB) và giữ ~5 KB tin mới nhất:
 nửa bộ nhớ đưa cho AI là tóm tắt, nửa còn lại là tin gần nhất. Các con số chỉnh ở đầu `index.js` (`GIOI_HAN`, `NGUONG`).
+
+**Chi phí token:** mỗi lần trả lời AI chỉ nhận kiến thức shop + tóm tắt + tin gần nhất (≤ 10 KB) + ghi nhớ ảnh (≤ 2 KB), không nhận
+`luu_tru.txt` (30 KB chỉ là bản lưu trên máy). Khách nhắn lâu đến đâu thì phần bộ nhớ gửi AI cũng không quá ~4–5 nghìn token mỗi tin.
+Giảm `NGUONG` nếu muốn rẻ hơn nữa (AI nhớ ít tin gần hơn).
 
 Bản này lưu bằng **file** cho dễ xem, dễ sửa. Khi nhiều khách, có thể chuyển phần bộ nhớ sang database
 (SQLite, PostgreSQL...) mà không phải đổi cách bot trả lời. Node 24 có sẵn SQLite (`node:sqlite`), không cần cài thêm.
